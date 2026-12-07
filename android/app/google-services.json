@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "683880954588",
+    "project_id": "jurika-32cb3",
+    "storage_bucket": "jurika-32cb3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:683880954588:android:2ed0938343676dbf181219",
+        "android_client_info": {
+          "package_name": "ci.droit.jurika"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAegusCncv_xLcC9hp3JYWKY2iEEcm9zeM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
