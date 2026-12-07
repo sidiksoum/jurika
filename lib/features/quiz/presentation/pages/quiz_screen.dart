@@ -14,7 +14,16 @@ import '../widgets/reward_screen_view.dart';
 enum QuizState { selectingCourse, selectingSubject, activeQuiz, rewardScreen }
 
 class QuizScreen extends StatefulWidget {
-  const QuizScreen({super.key});
+  const QuizScreen({
+    super.key,
+    this.initialCourse,
+    this.initialSubjectLevel,
+    this.allowPop = false,
+  });
+
+  final CourseItem? initialCourse;
+  final String? initialSubjectLevel;
+  final bool allowPop;
 
   @override
   State<QuizScreen> createState() => _QuizScreenState();
@@ -29,6 +38,7 @@ class _QuizScreenState extends State<QuizScreen> {
   List<CourseItem> _localCourses = [];
   Map<String, int> _bestQuizScores = {};
   bool _isLoading = true;
+  bool _initialSelectionApplied = false;
 
   int _currentIndex = 0;
   List<String> _selectedAnswers = [];
@@ -54,6 +64,7 @@ class _QuizScreenState extends State<QuizScreen> {
   void dispose() {
     currentSessionUserNotifier.removeListener(_loadData);
     _questionTimer?.cancel();
+    if (widget.allowPop) globalIsQuizActive.value = false;
     super.dispose();
   }
 
@@ -77,6 +88,72 @@ class _QuizScreenState extends State<QuizScreen> {
         _allLocalQuestions = questions;
         _bestQuizScores = scoresMap;
         _isLoading = false;
+      });
+
+      if (!_initialSelectionApplied) {
+        _initialSelectionApplied = true;
+        final initialCourse = widget.initialCourse;
+        if (initialCourse != null) {
+          final course = courses.where(
+            (item) =>
+                item.title.trim().toLowerCase() ==
+                initialCourse.title.trim().toLowerCase(),
+          );
+          final selectedCourse = course.isEmpty ? initialCourse : course.first;
+          final subjectLevel = widget.initialSubjectLevel;
+          if (subjectLevel == null) {
+            setState(() {
+              _selectedCourse = selectedCourse;
+              _quizState = QuizState.selectingSubject;
+            });
+          } else {
+            final subjectQuestions = questions
+                .where(
+                  (question) =>
+                      question.courseTitle.trim().toLowerCase() ==
+                          selectedCourse.title.trim().toLowerCase() &&
+                      question.subjectLevel == subjectLevel,
+                )
+                .toList();
+            if (subjectQuestions.isNotEmpty) {
+              _startQuizForSubject(
+                selectedCourse,
+                subjectLevel,
+                subjectQuestions,
+              );
+            } else {
+              setState(() {
+                _selectedCourse = selectedCourse;
+                _quizState = QuizState.selectingSubject;
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  void _handleSubjectBack() {
+    if (widget.allowPop) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _quizState = QuizState.selectingCourse;
+      _selectedCourse = null;
+    });
+  }
+
+  Future<void> _handleActiveQuizBack() async {
+    final shouldQuit = await _showQuitConfirmationDialog();
+    if (!shouldQuit || !mounted) return;
+    _cancelQuestionTimer();
+    globalIsQuizActive.value = false;
+    if (widget.allowPop) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _quizState = QuizState.selectingSubject;
       });
     }
   }
@@ -465,19 +542,13 @@ class _QuizScreenState extends State<QuizScreen> {
           canPop: false,
           onPopInvokedWithResult: (didPop, result) async {
             if (didPop) return;
-            setState(() {
-              _quizState = QuizState.selectingCourse;
-              _selectedCourse = null;
-            });
+            _handleSubjectBack();
           },
           child: SelectingSubjectView(
             selectedCourse: _selectedCourse!,
             allLocalQuestions: _allLocalQuestions,
             onSubjectSelected: _startQuizForSubject,
-            onBackPressed: () => setState(() {
-              _quizState = QuizState.selectingCourse;
-              _selectedCourse = null;
-            }),
+            onBackPressed: _handleSubjectBack,
             fallbackQuestions: _getQuestionsForCourse(_selectedCourse!),
           ),
         );
@@ -487,14 +558,7 @@ class _QuizScreenState extends State<QuizScreen> {
           canPop: false,
           onPopInvokedWithResult: (didPop, result) async {
             if (didPop) return;
-            final shouldQuit = await _showQuitConfirmationDialog();
-            if (shouldQuit) {
-              _cancelQuestionTimer();
-              setState(() {
-                _quizState = QuizState.selectingSubject;
-              });
-              globalIsQuizActive.value = false;
-            }
+            await _handleActiveQuizBack();
           },
           child: ActiveQuizView(
             course: _selectedCourse!,
@@ -508,16 +572,7 @@ class _QuizScreenState extends State<QuizScreen> {
             onOptionSelected: _handleOptionSelect,
             onVerify: () => _verifyAnswer(_activeQuestions[_currentIndex]),
             onNext: _handleNext,
-            onBackPressed: () async {
-              final shouldQuit = await _showQuitConfirmationDialog();
-              if (shouldQuit) {
-                _cancelQuestionTimer();
-                setState(() {
-                  _quizState = QuizState.selectingSubject;
-                });
-                globalIsQuizActive.value = false;
-              }
-            },
+            onBackPressed: _handleActiveQuizBack,
           ),
         );
 
@@ -526,9 +581,13 @@ class _QuizScreenState extends State<QuizScreen> {
           canPop: false,
           onPopInvokedWithResult: (didPop, result) async {
             if (didPop) return;
-            setState(() {
-              _quizState = QuizState.selectingSubject;
-            });
+            if (widget.allowPop) {
+              Navigator.of(context).pop();
+            } else {
+              setState(() {
+                _quizState = QuizState.selectingSubject;
+              });
+            }
           },
           child: RewardScreenView(
             course: _selectedCourse!,
@@ -539,10 +598,14 @@ class _QuizScreenState extends State<QuizScreen> {
             onRestart: _restartActiveQuiz,
             onChooseAnotherSubject: () {
               _cancelQuestionTimer();
-              setState(() {
-                _quizState = QuizState.selectingSubject;
-              });
               globalIsQuizActive.value = false;
+              if (widget.allowPop) {
+                Navigator.of(context).pop();
+              } else {
+                setState(() {
+                  _quizState = QuizState.selectingSubject;
+                });
+              }
             },
           ),
         );

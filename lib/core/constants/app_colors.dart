@@ -7,7 +7,7 @@ class AppColors {
   static const success = Color(0xFF20B5A4);
   static const purple = Color(0xFF8757F3);
 
-  static const background = Color(0xFFF7F8FC);
+  static const background = Color(0xFFF3F5F9);
   static const cardBackground = Colors.white;
   static const text = Color(0xFF14213D);
   static const muted = Color(0xFF667085);

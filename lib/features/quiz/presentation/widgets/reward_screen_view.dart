@@ -34,8 +34,7 @@ class RewardScreenView extends StatelessWidget {
 
     String quote;
     if (percent == 100) {
-      quote =
-          "Félicitations ! Vous avez obtenu un score parfait sur ce quiz.";
+      quote = "Félicitations ! Vous avez obtenu un score parfait sur ce quiz.";
     } else if (percent >= 50) {
       quote =
           "Très bon travail ! Continuez à progresser dans vos révisions de droit.";
@@ -47,149 +46,214 @@ class RewardScreenView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: MediaQuery.of(context).size.width * 0.025,
-              vertical: 28,
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                CelebrationAnimation(isSuccess: isSuccess),
-                const SizedBox(height: 28),
-                Text(
-                  isSuccess ? 'Félicitations !' : 'Quiz Terminé !',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w900,
-                    color: isSuccess ? AppColors.success : AppColors.text,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  course.title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    color: AppColors.muted,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 28),
-                Card(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(26),
-                    side: BorderSide(
-                      color: isSuccess
-                          ? AppColors.success.withValues(alpha: 0.5)
-                          : AppColors.border,
-                      width: isSuccess ? 2.0 : 1.2,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(24, 22, 24, 26),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(28),
                     ),
-                  ),
-                  elevation: 2,
-                  child: Padding(
-                    padding: const EdgeInsets.all(28),
                     child: Column(
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            _buildStatColumn(
-                              'Réponses',
-                              '$correctAnswersCount / ${activeQuestions.length}',
-                              isSuccess,
-                            ),
-                            _buildStatColumn(
-                              'Score Final',
-                              '$pointsAccumulated pts',
-                              isSuccess,
-                            ),
-                            _buildStatColumn(
-                              'Réussite',
-                              '$percent %',
-                              isSuccess,
+                            const Text('⚖️', style: TextStyle(fontSize: 22)),
+                            const SizedBox(width: 8),
+                            Text(
+                              'RÉSULTAT DU QUIZ',
+                              style: TextStyle(
+                                color: AppColors.accent,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1,
+                              ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 24),
-                        const Divider(),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
+                        CelebrationAnimation(isSuccess: isSuccess),
+                        const SizedBox(height: 10),
                         Text(
-                          quote,
+                          percent == 100
+                              ? 'Parfait !'
+                              : isSuccess
+                              ? 'Bien joué !'
+                              : 'Quiz terminé',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: AppColors.text,
-                            height: 1.4,
-                            fontStyle: FontStyle.italic,
-                            fontWeight: isSuccess
-                                ? FontWeight.w600
-                                : FontWeight.normal,
+                          style: const TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          course.title,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(height: 38),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => _showCorrectionDialog(context),
-                    icon: const Icon(Icons.fact_check_rounded, size: 20),
-                    label: const Text('Voir la correction du quiz'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: isSuccess
-                          ? AppColors.success
-                          : AppColors.primary,
-                      side: BorderSide(
-                        color: isSuccess
-                            ? AppColors.success
-                            : AppColors.primary,
-                        width: 2,
+                  const SizedBox(height: 16),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(22),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildStatColumn(
+                                  'Bonnes réponses',
+                                  '$correctAnswersCount/${activeQuestions.length}',
+                                ),
+                              ),
+                              Container(
+                                height: 38,
+                                width: 1,
+                                color: AppColors.border,
+                              ),
+                              Expanded(
+                                child: _buildStatColumn(
+                                  'Points',
+                                  '$pointsAccumulated',
+                                ),
+                              ),
+                              Container(
+                                height: 38,
+                                width: 1,
+                                color: AppColors.border,
+                              ),
+                              Expanded(
+                                child: _buildStatColumn(
+                                  'Réussite',
+                                  '$percent%',
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 22),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: isSuccess
+                                  ? const Color(0xFFFFF5D6)
+                                  : AppColors.primaryLight,
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  isSuccess
+                                      ? Icons.auto_awesome_rounded
+                                      : Icons.menu_book_rounded,
+                                  color: AppColors.primary,
+                                  size: 24,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    quote,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      color: AppColors.text,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 18),
                     ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: onRestart,
-                    icon: const Icon(Icons.replay_rounded, size: 20),
-                    label: const Text('Recommencer le Quiz'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isSuccess
-                          ? AppColors.success
-                          : AppColors.primary,
-                      padding: const EdgeInsets.symmetric(vertical: 18),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: onChooseAnotherSubject,
-                    icon: const Icon(Icons.list_rounded, size: 20),
-                    label: const Text('Choisir un autre Sujet'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: isSuccess
-                          ? AppColors.success
-                          : AppColors.primary,
-                      side: BorderSide(
-                        color: isSuccess
-                            ? AppColors.success
-                            : AppColors.primary,
-                        width: 2,
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: onRestart,
+                      icon: const Icon(Icons.replay_rounded, size: 22),
+                      label: const Text(
+                        'Recommencer le quiz',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.accent,
+                        foregroundColor: AppColors.primary,
+                        padding: const EdgeInsets.symmetric(vertical: 19),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _showCorrectionDialog(context),
+                      icon: const Icon(Icons.fact_check_rounded, size: 22),
+                      label: const Text(
+                        'Voir la correction',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        backgroundColor: AppColors.primaryLight,
+                        side: const BorderSide(color: AppColors.primaryLight),
+                        padding: const EdgeInsets.symmetric(vertical: 18),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: TextButton.icon(
+                      onPressed: onChooseAnotherSubject,
+                      icon: const Icon(Icons.balance_rounded, size: 22),
+                      label: const Text(
+                        'Choisir un autre sujet',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        backgroundColor: AppColors.accent.withValues(
+                          alpha: 0.2,
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -360,13 +424,15 @@ class RewardScreenView extends StatelessWidget {
     );
   }
 
-  Widget _buildStatColumn(String label, String value, bool isSuccess) {
+  Widget _buildStatColumn(String label, String value) {
     return Column(
       children: [
         Text(
           label,
+          textAlign: TextAlign.center,
+          maxLines: 2,
           style: const TextStyle(
-            fontSize: 14,
+            fontSize: 12,
             color: AppColors.muted,
             fontWeight: FontWeight.w700,
           ),
@@ -375,8 +441,8 @@ class RewardScreenView extends StatelessWidget {
         Text(
           value,
           style: TextStyle(
-            fontSize: 24,
-            color: isSuccess ? AppColors.success : AppColors.primary,
+            fontSize: 22,
+            color: AppColors.primary,
             fontWeight: FontWeight.w900,
           ),
         ),

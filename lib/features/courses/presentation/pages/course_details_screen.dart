@@ -1,158 +1,559 @@
 import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:jurika/core/constants/app_colors.dart';
+import 'package:jurika/core/services/database_helper.dart';
+import 'package:jurika/features/quiz/presentation/pages/quiz_screen.dart';
+import 'package:jurika/features/quiz/presentation/widgets/selecting_subject_view.dart';
 import 'package:jurika/features/shared/data/sample_data.dart';
 import 'package:jurika/features/shared/presentation/widgets/rich_content_display.dart';
-import 'package:jurika/core/services/database_helper.dart';
-import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class CourseDetailsScreen extends StatefulWidget {
   const CourseDetailsScreen({super.key, required this.course});
+
   final CourseItem course;
 
   @override
   State<CourseDetailsScreen> createState() => _CourseDetailsScreenState();
 }
 
-class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
-  late final DateTime _startTime;
+class _CourseDetailsScreenState extends State<CourseDetailsScreen>
+    with SingleTickerProviderStateMixin {
+  late final Future<List<QuizQuestion>> _quizQuestionsFuture;
+  late final TabController _tabController;
+  DateTime? _summaryStartedAt;
+  int _summarySeconds = 0;
   Timer? _timer;
   int _elapsedSeconds = 0;
 
   @override
   void initState() {
     super.initState();
-    _startTime = DateTime.now();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (mounted) {
-        setState(() {
-          _elapsedSeconds = DateTime.now().difference(_startTime).inSeconds;
-        });
-      }
+    _quizQuestionsFuture = DatabaseHelper.instance.getLocalQuizQuestions();
+    _tabController = TabController(length: 3, vsync: this)
+      ..addListener(_handleTabChange);
+    _summaryStartedAt = DateTime.now();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if (_tabController.index != 0 || _summaryStartedAt == null) return;
+      setState(() {
+        _elapsedSeconds =
+            _summarySeconds +
+            DateTime.now().difference(_summaryStartedAt!).inSeconds;
+      });
     });
+  }
+
+  void _handleTabChange() {
+    if (_tabController.indexIsChanging) return;
+    final now = DateTime.now();
+    if (_summaryStartedAt != null) {
+      _summarySeconds += now.difference(_summaryStartedAt!).inSeconds;
+      _summaryStartedAt = null;
+    }
+    if (_tabController.index == 0) _summaryStartedAt = now;
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    final elapsedSeconds = DateTime.now().difference(_startTime).inSeconds;
+    if (_summaryStartedAt != null) {
+      _summarySeconds += DateTime.now()
+          .difference(_summaryStartedAt!)
+          .inSeconds;
+    }
+    final elapsedSeconds = _summarySeconds;
+    _tabController
+      ..removeListener(_handleTabChange)
+      ..dispose();
     if (elapsedSeconds > 0) {
-      DatabaseHelper.instance.addReadingTime(widget.course.title, elapsedSeconds, currentUser?.id ?? 'guest').then((_) {
-        // Notifie l'UI d'actualiser la barre de progression locale
-        currentSessionUserNotifier.value = currentUser;
-      });
+      DatabaseHelper.instance
+          .addReadingTime(
+            widget.course.title,
+            elapsedSeconds,
+            currentSessionUserNotifier.value?.id ?? currentUser?.id ?? 'guest',
+          )
+          .then((_) {
+            currentSessionUserNotifier.value =
+                currentUser ?? currentSessionUserNotifier.value;
+          });
     }
     super.dispose();
   }
 
   String _formatDuration(int totalSeconds) {
-    final int hours = totalSeconds ~/ 3600;
-    final int minutes = (totalSeconds % 3600) ~/ 60;
-    final int seconds = totalSeconds % 60;
-
-    final String minutesStr = minutes.toString().padLeft(2, '0');
-    final String secondsStr = seconds.toString().padLeft(2, '0');
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    final minutesText = minutes.toString().padLeft(2, '0');
+    final secondsText = seconds.toString().padLeft(2, '0');
 
     if (hours > 0) {
-      final String hoursStr = hours.toString().padLeft(2, '0');
-      return '$hoursStr:$minutesStr:$secondsStr';
+      return '${hours.toString().padLeft(2, '0')}:$minutesText:$secondsText';
     }
-    return '$minutesStr:$secondsStr';
+    return '$minutesText:$secondsText';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SingleChildScrollView(
+      body: SafeArea(
         child: Column(
           children: [
-            Container(
-              padding: EdgeInsets.fromLTRB(12, MediaQuery.of(context).padding.top + 12, 24, 24),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(colors: [AppColors.primary, AppColors.secondary]),
-                borderRadius: BorderRadius.only(bottomLeft: Radius.circular(30), bottomRight: Radius.circular(30)),
-              ),
-              child: Row(
-                children: [
-                  IconButton(icon: const Icon(Icons.arrow_back_rounded, color: Colors.white), onPressed: () => Navigator.of(context).pop()),
-                  Expanded(child: Text(widget.course.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                ],
+            _buildHeader(context),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE5E9F1),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: TabBar(
+                  controller: _tabController,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  indicator: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  dividerColor: Colors.transparent,
+                  labelColor: AppColors.primary,
+                  unselectedLabelColor: AppColors.muted,
+                  labelStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  tabs: const [
+                    Tab(text: 'Résumé'),
+                    Tab(text: 'Vidéo'),
+                    Tab(text: 'Quiz'),
+                  ],
+                ),
               ),
             ),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: MediaQuery.of(context).size.width * 0.025, vertical: 20),
-              child: Column(
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
                 children: [
-                  Card(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-                    child: Padding(
-                      padding: const EdgeInsets.all(25),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.notes_rounded, color: AppColors.primary),
-                              const SizedBox(width: 10),
-                              const Text('Résumé de Révision', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-                              const Spacer(),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.timer_outlined, color: AppColors.primary, size: 20),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    _formatDuration(_elapsedSeconds),
-                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.primary),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 18),
-                          RichContentDisplay(
-                            content: widget.course.summary,
-                            baseTextStyle: const TextStyle(fontSize: 16, height: 1.6, color: AppColors.text),
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  ValueListenableBuilder<bool>(
-                    valueListenable: globalIsOnline,
-                    builder: (context, isOnline, _) {
-                      return Card(
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                        child: ListTile(
-                          leading: Icon(Icons.picture_as_pdf_rounded, color: isOnline ? AppColors.success : Colors.grey),
-                          title: const Text('Support Complet PDF'),
-                          subtitle: Text(isOnline ? 'Ouvrir sur Google Drive' : 'Connexion internet obligatoire.'),
-                          trailing: const Icon(Icons.open_in_new_rounded),
-                          onTap: isOnline ? () async {
-                            final Uri url = Uri.parse(widget.course.driveLink);
-                            try {
-                              await launchUrl(url, mode: LaunchMode.externalApplication);
-                            } catch (e) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Impossible d’ouvrir le lien Drive.'), backgroundColor: AppColors.error),
-                                );
-                              }
-                            }
-                          } : null,
-                        ),
-                      );
-                    },
-                  ),
+                  _buildSummaryTab(context),
+                  _buildVideoTab(context),
+                  _buildQuizTab(context),
                 ],
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 20, 8),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: () => Navigator.of(context).pop(),
+            icon: const Icon(Icons.arrow_back_rounded),
+            color: AppColors.primary,
+            tooltip: 'Retour',
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.course.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.course.category,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryTab(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppColors.primary,
+            borderRadius: BorderRadius.circular(26),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'FICHE DE RÉVISION',
+                style: TextStyle(
+                  color: Color(0xFFFFD466),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Résumé du cours',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.timer_outlined,
+                    color: Color(0xFFD8E0F5),
+                    size: 18,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    _formatDuration(_elapsedSeconds),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: RichContentDisplay(
+              content: widget.course.summary,
+              baseTextStyle: const TextStyle(
+                fontSize: 15,
+                height: 1.65,
+                color: AppColors.text,
+              ),
+              padding: EdgeInsets.zero,
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        ValueListenableBuilder<bool>(
+          valueListenable: globalIsOnline,
+          builder: (context, isOnline, _) {
+            return Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
+                leading: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    Icons.picture_as_pdf_rounded,
+                    color: isOnline ? AppColors.primary : AppColors.muted,
+                  ),
+                ),
+                title: const Text(
+                  'Support complet PDF',
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                subtitle: Text(
+                  isOnline ? 'Ouvrir le support du cours' : 'Connexion requise',
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                ),
+                trailing: const Icon(Icons.open_in_new_rounded, size: 19),
+                onTap: isOnline ? () => _openCoursePdf(context) : null,
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 18),
+        ElevatedButton(
+          onPressed: () => _tabController.animateTo(2),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.accent,
+            foregroundColor: AppColors.primary,
+          ),
+          child: const Text('Tester mes connaissances'),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _openCoursePdf(BuildContext context) async {
+    try {
+      final opened = await launchUrl(
+        Uri.parse(widget.course.driveLink),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Impossible d’ouvrir le lien Drive.')),
+        );
+      }
+    } catch (error) {
+      debugPrint('Erreur lors de l’ouverture du PDF : $error');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Impossible d’ouvrir le lien Drive.')),
+        );
+      }
+    }
+  }
+
+  Widget _buildVideoTab(BuildContext context) {
+    final chapters = [
+      ('Introduction à ${widget.course.title}', '06:24'),
+      ('Les notions essentielles', '08:12'),
+      ('Les principes fondamentaux', '10:35'),
+      ('Mise en pratique', '07:48'),
+      ('Synthèse et points clés', '05:56'),
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      children: [
+        Container(
+          height: 228,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppColors.primary,
+            borderRadius: BorderRadius.circular(26),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'COURS VIDÉO',
+                style: TextStyle(
+                  color: Color(0xFFFFD466),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                ),
+              ),
+              const Spacer(),
+              const Center(
+                child: Icon(
+                  Icons.play_circle_outline_rounded,
+                  color: Color(0xFFFFB900),
+                  size: 66,
+                ),
+              ),
+              const Spacer(),
+              const LinearProgressIndicator(
+                value: 0,
+                minHeight: 6,
+                backgroundColor: Color(0xFF46577F),
+                color: AppColors.accent,
+              ),
+              const SizedBox(height: 10),
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '00:00',
+                    style: TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                  Text(
+                    '--:--',
+                    style: TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF1C2),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.info_outline_rounded, color: Color(0xFF946A00)),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Les vidéos de ce cours seront disponibles prochainement.',
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        const Text(
+          'Chapitres de la vidéo',
+          style: TextStyle(
+            color: AppColors.primary,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            '5 vidéos · durées indicatives',
+            style: TextStyle(
+              color: AppColors.muted,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        ...chapters.map(
+          (chapter) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 13,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryLight,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.play_arrow_rounded,
+                        color: AppColors.primary,
+                        size: 27,
+                      ),
+                    ),
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Text(
+                        chapter.$1,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.text,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      chapter.$2,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        ElevatedButton.icon(
+          onPressed: () => _tabController.animateTo(2),
+          icon: const Icon(Icons.quiz_rounded),
+          label: const Text('Voir les sujets du quiz'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildQuizTab(BuildContext context) {
+    return FutureBuilder<List<QuizQuestion>>(
+      future: _quizQuestionsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'Impossible de charger les sujets de quiz.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.muted),
+              ),
+            ),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final courseQuestions = snapshot.data!
+            .where(
+              (question) =>
+                  question.courseTitle.trim().toLowerCase() ==
+                  widget.course.title.trim().toLowerCase(),
+            )
+            .toList();
+
+        return SelectingSubjectView(
+          embedded: true,
+          selectedCourse: widget.course,
+          allLocalQuestions: courseQuestions,
+          fallbackQuestions: courseQuestions,
+          onBackPressed: () => _tabController.animateTo(0),
+          onSubjectSelected: (course, level, _) {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => QuizScreen(
+                  initialCourse: course,
+                  initialSubjectLevel: level,
+                  allowPop: true,
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

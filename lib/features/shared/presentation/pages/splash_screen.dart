@@ -1,6 +1,7 @@
 import 'package:jurika/core/constants/app_colors.dart';
 import 'package:jurika/features/shared/presentation/widgets/animated_logo.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.onFinished});
@@ -20,63 +21,64 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [AppColors.primary, AppColors.secondary],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [AppColors.primary, AppColors.secondary],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Spacer(),
-              const Text(
-                'Jurika',
-                style: TextStyle(
-                  fontSize: 38, // Scaled up from 34
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                  letterSpacing: 1.5,
+          child: SafeArea(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Spacer(),
+                const Text(
+                  'Jurika',
+                  style: TextStyle(
+                    fontSize: 38, // Scaled up from 34
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    letterSpacing: 1.5,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Apprends. Comprends. Réussis.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: AppColors.accent,
-                  fontWeight: FontWeight.w700,
+                const SizedBox(height: 8),
+                const Text(
+                  'Apprends. Comprends. Réussis.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: AppColors.accent,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 36),
-              const AnimatedLogo(size: 220),
-              const Spacer(),
+                const SizedBox(height: 36),
+                const AnimatedLogo(size: 220),
+                const Spacer(),
 
-              Container(
-                color: Colors.white.withValues(alpha: 0.08),
-                padding: const EdgeInsets.symmetric(
-                  vertical: 14,
+                Container(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: const HorizontalTicker(
+                    text: '★ APPRENDS ★ COMPRENDS ★ RÉUSSIS ★',
+                  ),
                 ),
-                child: const HorizontalTicker(
-                  text: '★ APPRENDS ★ COMPRENDS ★ RÉUSSIS ★',
+                const SizedBox(height: 18),
+                const SizedBox(
+                  width: 150,
+                  child: LinearProgressIndicator(
+                    backgroundColor: Colors.white24,
+                    color: AppColors.accent,
+                    minHeight: 5,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              const SizedBox(
-                width: 150,
-                child: LinearProgressIndicator(
-                  backgroundColor: Colors.white24,
-                  color: AppColors.accent,
-                  minHeight: 5,
-                ),
-              ),
-              const SizedBox(height: 28),
-            ],
+                const SizedBox(height: 28),
+              ],
+            ),
           ),
         ),
       ),

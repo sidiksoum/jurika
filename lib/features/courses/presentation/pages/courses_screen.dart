@@ -143,7 +143,6 @@ class _CoursesScreenState extends State<CoursesScreen> {
       backgroundColor: AppColors.background,
       body: Column(
         children: [
-          // En-tête avec dégradé moderne
           Container(
             padding: EdgeInsets.fromLTRB(
               24,
@@ -151,17 +150,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
               24,
               28,
             ),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [AppColors.primary, AppColors.secondary],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(36),
-                bottomRight: Radius.circular(36),
-              ),
-            ),
+            decoration: const BoxDecoration(color: AppColors.background),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -175,7 +164,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                           'Fiches de Révision',
                           style: TextStyle(
                             fontSize: 14,
-                            color: Colors.white70,
+                            color: AppColors.muted,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.5,
                           ),
@@ -186,7 +175,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                           style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w900,
-                            color: Colors.white,
+                            color: AppColors.primary,
                           ),
                         ),
                       ],
@@ -197,23 +186,23 @@ class _CoursesScreenState extends State<CoursesScreen> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
+                        color: AppColors.primaryLight,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: Colors.white30, width: 1),
+                        border: Border.all(color: AppColors.border, width: 1),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(
                             Icons.school_rounded,
-                            color: Colors.white,
+                            color: AppColors.primary,
                             size: 16,
                           ),
                           const SizedBox(width: 6),
                           Text(
                             '${user.level} • ${user.filiere}',
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.primary,
                               fontWeight: FontWeight.w800,
                               fontSize: 12,
                             ),
@@ -227,19 +216,23 @@ class _CoursesScreenState extends State<CoursesScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
+                    color: AppColors.primaryLight,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white24),
+                    border: Border.all(color: AppColors.border),
                   ),
                   child: const Row(
                     children: [
-                      Icon(Icons.layers_rounded, color: Colors.white, size: 24),
+                      Icon(
+                        Icons.layers_rounded,
+                        color: AppColors.primary,
+                        size: 24,
+                      ),
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           'Accès global Licence 3 actif. Choisissez une promotion pour consulter les fiches associées :',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AppColors.text,
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                             height: 1.3,
@@ -351,14 +344,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: gradientColors.first.withOpacity(0.12),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
-        border: Border.all(color: const Color(0xFFF1F5F9), width: 1.5),
+        border: Border.all(color: AppColors.border, width: 0.8),
       ),
       child: Material(
         color: Colors.transparent,
@@ -376,21 +362,10 @@ class _CoursesScreenState extends State<CoursesScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: gradientColors,
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: [
-                          BoxShadow(
-                            color: gradientColors.first.withOpacity(0.3),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
+                        color: accentColor.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                      child: Icon(icon, color: Colors.white, size: 24),
+                      child: Icon(icon, color: accentColor, size: 24),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -471,7 +446,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(colors: gradientColors),
+                        color: gradientColors.first,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Row(
@@ -521,17 +496,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
               20,
               20,
             ),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [AppColors.primary, AppColors.secondary],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(32),
-                bottomRight: Radius.circular(32),
-              ),
-            ),
+            decoration: const BoxDecoration(color: AppColors.background),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -553,23 +518,23 @@ class _CoursesScreenState extends State<CoursesScreen> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
+                            color: AppColors.primaryLight,
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.white30),
+                            border: Border.all(color: AppColors.border),
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 Icons.arrow_back_rounded,
-                                color: Colors.white,
+                                color: AppColors.primary,
                                 size: 16,
                               ),
                               SizedBox(width: 6),
                               Text(
                                 'Changer de niveau',
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: AppColors.primary,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
                                 ),
@@ -584,13 +549,13 @@ class _CoursesScreenState extends State<CoursesScreen> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
+                          color: AppColors.primaryLight,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
                           _selectedLevelForL3!,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppColors.primary,
                             fontWeight: FontWeight.w800,
                             fontSize: 12,
                           ),
@@ -607,7 +572,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                   style: const TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                    color: AppColors.primary,
                   ),
                 ),
                 const SizedBox(height: 12),
