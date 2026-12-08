@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:jurika/core/constants/app_colors.dart';
 import 'package:jurika/core/services/database_helper.dart';
+import 'package:jurika/core/utils/youtube_video_utils.dart';
 import 'package:jurika/features/quiz/presentation/pages/quiz_screen.dart';
 import 'package:jurika/features/quiz/presentation/widgets/selecting_subject_view.dart';
 import 'package:jurika/features/shared/data/sample_data.dart';
 import 'package:jurika/features/shared/presentation/widgets/rich_content_display.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 class CourseDetailsScreen extends StatefulWidget {
   const CourseDetailsScreen({super.key, required this.course});
@@ -26,6 +28,9 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
   int _summarySeconds = 0;
   Timer? _timer;
   int _elapsedSeconds = 0;
+  int _selectedVideoIndex = 0;
+  int? _playingVideoIndex;
+  YoutubePlayerController? _youtubeController;
 
   @override
   void initState() {
@@ -53,6 +58,9 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
       _summaryStartedAt = null;
     }
     if (_tabController.index == 0) _summaryStartedAt = now;
+    if (_tabController.index != 1) {
+      unawaited(_youtubeController?.pauseVideo());
+    }
   }
 
   @override
@@ -64,6 +72,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
           .inSeconds;
     }
     final elapsedSeconds = _summarySeconds;
+    unawaited(_youtubeController?.close());
     _tabController
       ..removeListener(_handleTabChange)
       ..dispose();
@@ -335,95 +344,16 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
   }
 
   Widget _buildVideoTab(BuildContext context) {
-    final chapters = [
-      ('Introduction à ${widget.course.title}', '06:24'),
-      ('Les notions essentielles', '08:12'),
-      ('Les principes fondamentaux', '10:35'),
-      ('Mise en pratique', '07:48'),
-      ('Synthèse et points clés', '05:56'),
-    ];
+    final videos = widget.course.videos;
+    final selectedVideo = videos.isEmpty ? null : videos[_selectedVideoIndex];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       children: [
-        Container(
-          height: 228,
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(26),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'COURS VIDÉO',
-                style: TextStyle(
-                  color: Color(0xFFFFD466),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
-                ),
-              ),
-              const Spacer(),
-              const Center(
-                child: Icon(
-                  Icons.play_circle_outline_rounded,
-                  color: Color(0xFFFFB900),
-                  size: 66,
-                ),
-              ),
-              const Spacer(),
-              const LinearProgressIndicator(
-                value: 0,
-                minHeight: 6,
-                backgroundColor: Color(0xFF46577F),
-                color: AppColors.accent,
-              ),
-              const SizedBox(height: 10),
-              const Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '00:00',
-                    style: TextStyle(color: Colors.white, fontSize: 12),
-                  ),
-                  Text(
-                    '--:--',
-                    style: TextStyle(color: Colors.white, fontSize: 12),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFF1C2),
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: const Row(
-            children: [
-              Icon(Icons.info_outline_rounded, color: Color(0xFF946A00)),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Les vidéos de ce cours seront disponibles prochainement.',
-                  style: TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 13,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        _buildVideoPlayerSurface(selectedVideo, _selectedVideoIndex),
         const SizedBox(height: 22),
         const Text(
-          'Chapitres de la vidéo',
+          'Vidéos du cours',
           style: TextStyle(
             color: AppColors.primary,
             fontSize: 18,
@@ -434,7 +364,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
         Align(
           alignment: Alignment.centerLeft,
           child: Text(
-            '5 vidéos · durées indicatives',
+            '${videos.length} vidéo${videos.length == 1 ? '' : 's'} disponibles',
             style: TextStyle(
               color: AppColors.muted,
               fontSize: 12,
@@ -443,55 +373,66 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
           ),
         ),
         const SizedBox(height: 10),
-        ...chapters.map(
-          (chapter) => Padding(
+        ...videos.asMap().entries.map(
+          (entry) => Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Card(
               margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 13,
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryLight,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.play_arrow_rounded,
-                        color: AppColors.primary,
-                        size: 27,
-                      ),
-                    ),
-                    const SizedBox(width: 13),
-                    Expanded(
-                      child: Text(
-                        chapter.$1,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.text,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          height: 1.3,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => _playVideo(entry.key, entry.value),
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          width: 82,
+                          height: 58,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              _buildVideoThumbnail(
+                                extractYoutubeVideoId(entry.value.youtubeUrl),
+                              ),
+                              const ColoredBox(color: Colors.black26),
+                              const Center(
+                                child: Icon(
+                                  Icons.play_circle_fill_rounded,
+                                  color: Colors.white,
+                                  size: 30,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      chapter.$2,
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          entry.value.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.text,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            height: 1.3,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 10),
+                      Text(
+                        entry.value.duration,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -505,6 +446,149 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
         ),
       ],
     );
+  }
+
+  Widget _buildVideoPlayerSurface(CourseVideo? video, int index) {
+    if (video == null) return _buildEmptyVideoState();
+
+    final controller = _youtubeController;
+    if (_playingVideoIndex == index && controller != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: YoutubePlayer(controller: controller),
+      );
+    }
+
+    final videoId = extractYoutubeVideoId(video.youtubeUrl);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: AspectRatio(
+        aspectRatio: 16 / 9,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _buildVideoThumbnail(videoId),
+            const ColoredBox(color: Colors.black26),
+            Center(
+              child: Material(
+                color: AppColors.accent,
+                shape: const CircleBorder(),
+                child: IconButton(
+                  onPressed: () => _playVideo(index, video),
+                  tooltip: 'Lire ${video.title}',
+                  icon: const Icon(
+                    Icons.play_arrow_rounded,
+                    color: AppColors.primary,
+                    size: 38,
+                  ),
+                  padding: const EdgeInsets.all(13),
+                  constraints: const BoxConstraints(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyVideoState() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 34),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFE5E9F1)),
+      ),
+      child: const Column(
+        children: [
+          Icon(Icons.video_library_outlined, color: AppColors.muted, size: 42),
+          SizedBox(height: 12),
+          Text(
+            'Aucune vidéo pour le moment',
+            style: TextStyle(
+              color: AppColors.primary,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Les vidéos ajoutées à ce cours apparaîtront ici après synchronisation.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.5),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVideoThumbnail(String? videoId) {
+    if (videoId == null) return _buildVideoThumbnailFallback();
+
+    return Image.network(
+      'https://i.ytimg.com/vi/$videoId/hqdefault.jpg',
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+        return const ColoredBox(
+          color: AppColors.primaryLight,
+          child: Center(
+            child: CircularProgressIndicator(color: AppColors.primary),
+          ),
+        );
+      },
+      errorBuilder: (context, error, stackTrace) =>
+          _buildVideoThumbnailFallback(),
+    );
+  }
+
+  Widget _buildVideoThumbnailFallback() {
+    return const ColoredBox(
+      color: AppColors.primaryLight,
+      child: Center(
+        child: Icon(
+          Icons.ondemand_video_rounded,
+          color: AppColors.primary,
+          size: 42,
+        ),
+      ),
+    );
+  }
+
+  void _playVideo(int index, CourseVideo video) {
+    if (!globalIsOnline.value) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Une connexion Internet est nécessaire pour lire cette vidéo.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final videoId = extractYoutubeVideoId(video.youtubeUrl);
+    if (videoId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Le lien YouTube de cette vidéo est invalide.'),
+        ),
+      );
+      return;
+    }
+
+    unawaited(_youtubeController?.close());
+    final controller = YoutubePlayerController.fromVideoId(
+      videoId: videoId,
+      autoPlay: true,
+      params: const YoutubePlayerParams(interfaceLanguage: 'fr'),
+    );
+    setState(() {
+      _youtubeController = controller;
+      _selectedVideoIndex = index;
+      _playingVideoIndex = index;
+    });
   }
 
   Widget _buildQuizTab(BuildContext context) {

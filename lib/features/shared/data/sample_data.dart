@@ -1,5 +1,63 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import '../../../core/utils/quiz_answer_utils.dart';
+
+class CourseVideo {
+  const CourseVideo({
+    required this.title,
+    required this.youtubeUrl,
+    required this.duration,
+  });
+
+  final String title;
+  final String youtubeUrl;
+  final String duration;
+
+  factory CourseVideo.fromMap(Map<dynamic, dynamic> map) {
+    return CourseVideo(
+      title: (map['title'] ?? '').toString().trim(),
+      youtubeUrl: (map['youtubeUrl'] ?? '').toString().trim(),
+      duration: (map['duration'] ?? '').toString().trim(),
+    );
+  }
+
+  Map<String, String> toMap() => {
+    'title': title,
+    'youtubeUrl': youtubeUrl,
+    'duration': duration,
+  };
+
+  static List<CourseVideo> parseList(Object? value) {
+    if (value == null || value == '') return const [];
+
+    final decoded = value is String ? jsonDecode(value) : value;
+    if (decoded is! List) {
+      throw const FormatException('Course videos must be a list.');
+    }
+    if (decoded.length > 5) {
+      throw const FormatException(
+        'A course cannot contain more than five videos.',
+      );
+    }
+
+    return decoded
+        .map((item) {
+          if (item is! Map) {
+            throw const FormatException('Each course video must be an object.');
+          }
+
+          final video = CourseVideo.fromMap(item);
+          if (video.title.isEmpty ||
+              video.youtubeUrl.isEmpty ||
+              video.duration.isEmpty) {
+            throw const FormatException('Course video fields cannot be empty.');
+          }
+          return video;
+        })
+        .toList(growable: false);
+  }
+}
 
 class CourseItem {
   CourseItem({
@@ -9,6 +67,7 @@ class CourseItem {
     required this.summary,
     required this.driveLink,
     required this.premiumOnly,
+    this.videos = const [],
   });
 
   String title;
@@ -17,6 +76,7 @@ class CourseItem {
   String filiere;
   String driveLink;
   bool premiumOnly;
+  final List<CourseVideo> videos;
 }
 
 class QuizQuestion {

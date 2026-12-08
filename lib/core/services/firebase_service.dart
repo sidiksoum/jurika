@@ -456,6 +456,9 @@ class FirebaseService {
             'filiere': data['filiere'] ?? '',
             'summary': data['summary'] ?? '',
             'driveLink': data['driveLink'] ?? '',
+            'videos': CourseVideo.parseList(
+              data['videos'],
+            ).map((video) => video.toMap()).toList(),
             'premiumOnly': (data['premiumOnly'] ?? false) == true ? 1 : 0,
           };
         }

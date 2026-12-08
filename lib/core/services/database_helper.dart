@@ -25,7 +25,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 10,
+      version: 11,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -146,6 +146,11 @@ class DatabaseHelper {
         );
       }
     }
+    if (oldVersion < 11) {
+      await db.execute(
+        "ALTER TABLE courses ADD COLUMN videos TEXT NOT NULL DEFAULT '[]'",
+      );
+    }
   }
 
   Future _createDB(Database db, int version) async {
@@ -180,7 +185,8 @@ class DatabaseHelper {
         filiere TEXT NOT NULL,
         summary TEXT NOT NULL,
         driveLink TEXT NOT NULL,
-        premiumOnly INTEGER NOT NULL
+        premiumOnly INTEGER NOT NULL,
+        videos TEXT NOT NULL DEFAULT '[]'
       )
     ''');
 
@@ -316,6 +322,11 @@ class DatabaseHelper {
         'premiumOnly': (c['premiumOnly'] == 1 || c['premiumOnly'] == true)
             ? 1
             : 0,
+        'videos': jsonEncode(
+          CourseVideo.parseList(
+            c['videos'],
+          ).map((video) => video.toMap()).toList(),
+        ),
       };
       batch.insert(
         'courses',
@@ -340,8 +351,8 @@ class DatabaseHelper {
           ? rawOptions.map((option) => option.toString()).toList()
           : rawOptions is String
           ? (jsonDecode(rawOptions) as List)
-              .map((option) => option.toString())
-              .toList()
+                .map((option) => option.toString())
+                .toList()
           : <String>[];
       final row = {
         'id': '${rawId}_$userId',
@@ -387,6 +398,7 @@ class DatabaseHelper {
             summary: maps['summary'] as String,
             driveLink: maps['driveLink'] as String,
             premiumOnly: (maps['premiumOnly'] as int) == 1,
+            videos: CourseVideo.parseList(maps['videos']),
           ),
         )
         .toList();

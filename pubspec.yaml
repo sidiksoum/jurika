@@ -21,6 +21,7 @@ dependencies:
   flutter_tex: ^4.0.3+7
   country_picker: ^2.0.28
   share_plus: ^13.3.0
+  youtube_player_flutter: ^10.0.2
 
 dev_dependencies:
   flutter_test:
