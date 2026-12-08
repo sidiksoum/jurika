@@ -556,7 +556,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
     );
   }
 
-  void _playVideo(int index, CourseVideo video) {
+  Future<void> _playVideo(int index, CourseVideo video) async {
     if (!globalIsOnline.value) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -578,7 +578,27 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen>
       return;
     }
 
-    unawaited(_youtubeController?.close());
+    final existingController = _youtubeController;
+    if (existingController != null) {
+      setState(() {
+        _selectedVideoIndex = index;
+        _playingVideoIndex = index;
+      });
+      try {
+        await existingController.loadVideoById(videoId: videoId);
+      } catch (error) {
+        debugPrint('Erreur lors du chargement de la vidéo YouTube : $error');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Impossible de charger cette vidéo YouTube.'),
+            ),
+          );
+        }
+      }
+      return;
+    }
+
     final controller = YoutubePlayerController.fromVideoId(
       videoId: videoId,
       autoPlay: true,

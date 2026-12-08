@@ -85,7 +85,9 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: AppColors.primary,
+      ),
       child: Scaffold(
         backgroundColor: AppColors.background,
         body: Stack(

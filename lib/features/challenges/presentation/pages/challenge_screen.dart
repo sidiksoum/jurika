@@ -249,7 +249,9 @@ class _DuelPreviewScreenState extends State<DuelPreviewScreen> {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: AppColors.primary,
+      ),
       child: Scaffold(
         backgroundColor: AppColors.primary,
         body: SafeArea(
